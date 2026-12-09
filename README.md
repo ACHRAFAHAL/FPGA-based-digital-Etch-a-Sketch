@@ -1,13 +1,35 @@
 # FPGA Télécran (Etch-a-Sketch)
 
-An FPGA-based digital Etch-a-Sketch ("Télécran") implemented in VHDL/Verilog for Intel/Altera Cyclone V, featuring quadrature rotary encoder input, dual-port RAM framebuffer, and HDMI video output.
+An FPGA-based digital Etch-a-Sketch ("Télécran") implemented in VHDL/Verilog for Intel/Altera Cyclone V, featuring quadrature rotary encoder input, dual-port RAM framebuffer, and 720×480 HDMI video output.
 
 ## Architecture
 
 - **Top-level (`telecran.vhd`)**: Connects the quadrature encoders, dual-port RAM framebuffer, PLLs, I²C HDMI configuration, and HDMI controller.
-- **Quadrature Encoders (`encodeur.vhd`, `encoder_handler.vhd`)**: Edge-detection and debouncing logic for X/Y rotary encoders, with testbench (`encoder_handler_tb.vhd`).
+- **Quadrature Encoders (`encodeur.vhd`, `encoder_handler.vhd`)**:
+  - Two-stage D-flip-flop synchronizer (`a_sync0 → a_sync1`, `b_sync0 → b_sync1`) to prevent metastability.
+  - Configurable clock-enable tick (`DIVIDER`) for debouncing/noise filtering.
+  - 4-state quadrature edge-detection logic (rising/falling edges on A and B) to increment/decrement X and Y coordinates.
+  - Verified in ModelSim (`encoder_handler_tb.vhd`) for both clockwise (`00 → 10 → 11 → 01 → 00`) and counter-clockwise (`00 → 01 → 11 → 10 → 00`) sequences.
 - **Framebuffer (`dpram.vhd`)**: Dual-port RAM storing the pixel grid for simultaneous drawing and display readout.
-- **HDMI Output (`hdmi_controler.vhd`, `i2c/`, `pll/`)**: Video timing generator, PLL clock generation, and I²C configuration for the ADV7513 HDMI transmitter.
+- **HDMI Output (`hdmi_controler.vhd`, `i2c/`, `pll/`)**:
+  - 720×480 video timing generator (`s_x_counter` 0–719, `s_y_counter` 0–479) with 24-bit RGB output (`o_hdmi_tx_d[23:0]`).
+  - PLL clock generation and I²C configuration (`I2C_HDMI_Config.v`) for the ADV7513 HDMI transmitter.
+
+## Results & Verification
+
+<!-- Save exported figures from the lab reports into docs/ and uncomment below:
+### Encoder Simulation (ModelSim)
+![Encoder Simulation](docs/encoder_sim.png)
+
+### RTL Schematics (Quartus)
+![Encoder RTL](docs/encoder_rtl.png)
+
+### HDMI 720x480 Test Pattern
+![HDMI Test Pattern](docs/hdmi_test_pattern.png)
+-->
+
+- **Encoder Simulation**: Confirmed bidirectional quadrature counting on 10-bit counters in ModelSim.
+- **Hardware Test**: Validated rotary encoder direction detection on onboard LEDs and 720×480 RGB gradient test pattern + live Etch-a-Sketch drawing over HDMI.
 
 ## Repository Structure
 
